@@ -58,7 +58,10 @@ class TestDialog(QDialog):
             self.info2_cont = QHBoxLayout()
 
             self.info1 = QLabel(f"- {message_list[0].decode()}")
-            self.info2 = QLabel(f"- {message_list[1].decode()}", wordWrap=True)
+            self.info2 = QLabel(
+    f"- {message_list[1].decode()}" if len(message_list) > 1 else "",
+    wordWrap=True
+)
             self.info1_cont.addSpacing(8)
             self.info1_cont.addWidget(self.info1)
             self.info2_cont.addSpacing(8)
