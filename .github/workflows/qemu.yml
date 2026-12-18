@@ -1,0 +1,42 @@
+name: qemu
+
+on:
+  workflow_dispatch:
+
+jobs:
+  qemu:
+    runs-on: ubuntu-latest
+    env:
+      QEMU_URL: https://qemu.weilnetz.de/w64/2026/qemu-w64-setup-20260811.exe
+      QEMU_SHA512: 5bcf9eed634e8575a37b74f445af41a2fe4106da512d0c30c368301d4c105037fdfab40a5287367a28a957624cddebbc8c07e16c88ab6634f554cdf3d16bf543
+    steps:
+      - name: Download
+        run: |
+          curl -fL --retry 3 -o qemu-setup.exe "$QEMU_URL"
+          echo "$QEMU_SHA512  qemu-setup.exe" | sha512sum -c -
+
+      - name: Extract
+        run: |
+          mkdir qemu
+          7z x qemu-setup.exe -oqemu -y
+          rm -rf 'qemu/$PLUGINSDIR' qemu-setup.exe
+
+      - name: Keep x86_64
+        run: |
+          find qemu -maxdepth 1 -name 'qemu-*.exe' ! -name 'qemu-img.exe' ! -name 'qemu-system-x86_64.exe' -delete
+          find qemu/share -mindepth 1 -maxdepth 1 \
+            ! -name 'bios*.bin' ! -name 'vgabios*.bin' \
+            ! -name 'pxe-*.rom' ! -name 'efi-*.rom' \
+            ! -name 'edk2-x86_64-*' ! -name 'edk2-i386-*' \
+            ! -name 'edk2-licenses.txt' ! -name 'kvmvapic.bin' \
+            ! -name 'linuxboot_dma.bin' ! -name 'multiboot_dma.bin' \
+            ! -name 'pvh.bin' ! -name 'qboot.rom' ! -name 'qemu_vga.ndrv' \
+            ! -name 'keymaps' ! -name 'firmware' \
+            -exec rm -rf {} +
+          find qemu/share/firmware -type f ! -name '*i386*' ! -name '*x86_64*' -delete
+
+      - name: Upload artifact
+        uses: actions/upload-artifact@v7
+        with:
+          name: qemu
+          path: qemu
